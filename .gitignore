@@ -34,3 +34,7 @@ web/out/
 web/data/
 web/next-env.d.ts
 web/*.tsbuildinfo
+
+# Claude Code : autorisations perso
+.claude/settings.local.json
+.claude/backups/
