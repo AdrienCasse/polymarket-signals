@@ -1,0 +1,15 @@
+{
+  "run_id": "20261210T205825Z-a27f7b",
+  "mode": "live",
+  "started_at": "2026-12-10T20:58:25.899533+00:00",
+  "finished_at": "2026-12-10T20:58:27.308797+00:00",
+  "status": "failed",
+  "error": "ReadOnlyClientError: HTTP 410 sur https://clob.polymarket.com/prices-history",
+  "counts": {
+    "gamma.events": {
+      "received": 61,
+      "written": 61,
+      "skipped": 0
+    }
+  }
+}
