@@ -35,7 +35,7 @@ class HostDiagnosis:
 
 def diagnose(settings: Settings, timeout: float = 5.0) -> list[HostDiagnosis]:
     hosts = sorted(
-        {urlsplit(u).hostname or "" for u in (settings.gamma_base_url, settings.clob_base_url)}
+        {urlsplit(u).hostname or "" for u in (settings.gamma_base_url, settings.prices_base_url)}
     )
     return [_diagnose_host(h, timeout) for h in hosts if h]
 

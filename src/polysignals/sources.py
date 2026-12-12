@@ -6,7 +6,8 @@ C'est ce qui permet de tester et de faire tourner la CI sans réseau.
 API utilisées (publiques, sans authentification, lecture seule) :
 - Gamma  `GET /events`          événements et leurs marchés (questions, prix, liquidité)
 - Gamma  `GET /tags`            liste des thèmes (pour choisir les sélecteurs de la watchlist)
-- CLOB   `GET /prices-history`  historique du prix d'une issue (token)
+- Data   `GET /v2/prices-history`  historique du prix d'une issue (token), paginé par curseur
+  (remplace CLOB `/prices-history`, retiré en décembre 2026 : HTTP 410)
 """
 
 from __future__ import annotations
@@ -52,21 +53,37 @@ class LiveSource:
                 return
 
     def price_history(self, token_id: str) -> dict[str, Any]:
-        data = self._client.get_json(
-            f"{self._s.clob_base_url}/prices-history",
-            {
-                "market": token_id,
-                "interval": self._s.history_interval,
-                "fidelity": self._s.history_fidelity_min,
-            },
-        )
-        if not isinstance(data, dict):
-            raise ValueError("CLOB /prices-history doit renvoyer un objet")
-        return data
+        """Toutes les pages de `/v2/prices-history`, réunies en une seule réponse `{"data": [...]}`.
+
+        Les pages suivantes ne prennent que `token_id` + `cursor` (le curseur porte la fenêtre).
+        """
+        url = f"{self._s.prices_base_url}/v2/prices-history"
+        params: dict[str, Any] = price_history_params(self._s, token_id)
+        points: list[Any] = []
+        body: dict[str, Any] = {}
+        for _ in range(self._s.history_max_pages):
+            body = self._client.get_json(url, params)
+            if not isinstance(body, dict):
+                raise ValueError("Data API /v2/prices-history doit renvoyer un objet")
+            points.extend(body.get("data") or [])
+            cursor = (body.get("pagination") or {}).get("next_cursor")
+            if not cursor:
+                break
+            params = {"token_id": token_id, "cursor": cursor}
+        return {**body, "data": points}
 
     def tags(self) -> list[dict[str, Any]]:
         data = self._client.get_json(f"{self._s.gamma_base_url}/tags", {"limit": 1000})
         return data if isinstance(data, list) else []
+
+
+def price_history_params(settings: Settings, token_id: str) -> dict[str, Any]:
+    """Paramètres de la première page de `/v2/prices-history` (aussi notés dans le bronze)."""
+    return {
+        "token_id": token_id,
+        "interval": settings.history_interval,
+        "bucket_seconds": settings.history_bucket_seconds,
+    }
 
 
 def _matches(event: dict[str, Any], params: dict[str, Any]) -> bool:
@@ -100,8 +117,13 @@ class FixtureSource:
             yield selected
 
     def price_history(self, token_id: str) -> dict[str, Any]:
+        # Les fixtures gardent la forme compacte {t, p} : on les sert au format Data API v2
         histories: dict[str, dict[str, Any]] = self._load("clob_prices_history.json")
-        return histories.get(token_id, {"history": []})
+        points = histories.get(token_id, {"history": []})["history"]
+        return {
+            "data": [{"timestamp": pt["t"], "price": pt["p"]} for pt in points],
+            "pagination": {"has_more": False, "next_cursor": None},
+        }
 
     def tags(self) -> list[dict[str, Any]]:
         seen: dict[str, dict[str, Any]] = {}

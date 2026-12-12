@@ -45,7 +45,7 @@ class ReadOnlyClient:
     def __init__(self, settings: Settings, transport: httpx.BaseTransport | None = None) -> None:
         self._settings = settings
         self._allowed_hosts = frozenset(
-            urlsplit(u).hostname for u in (settings.gamma_base_url, settings.clob_base_url)
+            urlsplit(u).hostname for u in (settings.gamma_base_url, settings.prices_base_url)
         )
         self._last_request_at = 0.0
         self._client = httpx.Client(

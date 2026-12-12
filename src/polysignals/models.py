@@ -46,7 +46,9 @@ class GammaMarket(_Contract):
     question: str
     condition_id: str = Field(alias="conditionId")
     outcomes: list[str]
-    outcome_prices: list[float] = Field(alias="outcomePrices")
+    # Absent sur les marchés pas encore ouverts (active=false) : légitime, pas une rupture
+    # de contrat. Le mart les exclut déjà (pas de prix lisible).
+    outcome_prices: list[float] = Field(default_factory=list, alias="outcomePrices")
     clob_token_ids: list[str] = Field(default_factory=list, alias="clobTokenIds")
     end_date: datetime | None = Field(default=None, alias="endDate")
     active: bool
@@ -81,12 +83,19 @@ class GammaEvent(_Contract):
 
 
 class PricePoint(_Contract):
-    t: int = Field(gt=0, description="horodatage Unix (secondes)")
-    p: float = Field(ge=0, le=1)
+    timestamp: int = Field(gt=0, description="début du bucket, horodatage Unix (secondes)")
+    price: float = Field(ge=0, le=1, description="prix au début du bucket")
 
 
 class ClobPriceHistory(_Contract):
-    history: list[PricePoint]
+    """Réponse de Data API `/v2/prices-history` (pages réunies).
+
+    Le nom et le flux bronze `clob/prices_history` sont gardés pour la continuité de l'historique :
+    les enregistrements d'avant décembre 2026 ont l'ancienne forme `{"history": [{t, p}]}`,
+    que le staging dbt lit toujours.
+    """
+
+    data: list[PricePoint]
 
 
 def check_contract(model: type[BaseModel], payload: Any) -> list[str]:

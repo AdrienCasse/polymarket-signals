@@ -30,8 +30,16 @@ def test_violation_is_reported_not_raised() -> None:
 
 
 def test_unknown_fields_are_allowed() -> None:
-    assert check_contract(ClobPriceHistory, {"history": [], "nouveau_champ": 1}) == []
+    assert check_contract(ClobPriceHistory, {"data": [], "nouveau_champ": 1}) == []
 
 
 def test_price_out_of_range_is_a_violation() -> None:
-    assert check_contract(ClobPriceHistory, {"history": [{"t": 1, "p": 1.2}]})
+    assert check_contract(ClobPriceHistory, {"data": [{"timestamp": 1, "price": 1.2}]})
+
+
+def test_market_not_yet_open_without_prices_respects_contract() -> None:
+    # Cas réel (2026-11-26) : marchés `active=false` livrés sans `outcomePrices`
+    event = json.loads((FIXTURES / "gamma_events.json").read_text())[0]
+    del event["markets"][0]["outcomePrices"]
+    assert check_contract(GammaEvent, event) == []
+    assert GammaMarket.model_validate(event["markets"][0]).outcome_prices == []

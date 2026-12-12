@@ -32,7 +32,9 @@ class Settings(BaseSettings):
     fixtures_dir: Path = PROJECT_ROOT / "tests" / "fixtures"
 
     gamma_base_url: str = "https://gamma-api.polymarket.com"
-    clob_base_url: str = "https://clob.polymarket.com"
+    # Historique des prix : Data API v2 (l'ancien `clob.polymarket.com/prices-history` renvoie
+    # 410 Gone depuis décembre 2026, voir decisions.md)
+    prices_base_url: str = "https://data-api.polymarket.com"
 
     # Garde-fous réseau
     timeout_s: float = Field(default=15.0, gt=0, le=60)
@@ -42,12 +44,13 @@ class Settings(BaseSettings):
     max_pages: int = Field(default=5, ge=1, le=200)
     page_size: int = Field(default=100, ge=1, le=500)
 
-    # Historique de prix CLOB
+    # Historique de prix
     # 1 mois glissant par appel : l'historique long se reconstitue par accumulation des runs
     # quotidiens (dédupliqués en silver), ce qui garde la couche bronze légère
     history_interval: str = "1m"
-    history_fidelity_min: int = Field(default=1440, ge=1)  # 1 point par jour
-    max_history_tokens: int = Field(default=100, ge=0)  # borne le nombre d'appels CLOB par run
+    history_bucket_seconds: int = Field(default=86400, ge=60, le=86400)  # 1 point par jour
+    history_max_pages: int = Field(default=10, ge=1, le=100)  # pagination par curseur (v2)
+    max_history_tokens: int = Field(default=100, ge=0)  # borne le nombre de tokens par run
 
     @property
     def bronze_dir(self) -> Path:

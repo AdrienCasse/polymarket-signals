@@ -19,7 +19,7 @@ from typing import Any
 from polysignals.bronze import BronzeWriter, RunManifest, new_run_id, write_manifest
 from polysignals.config import Settings
 from polysignals.models import ClobPriceHistory, GammaEvent, GammaMarket, check_contract
-from polysignals.sources import Source
+from polysignals.sources import Source, price_history_params
 
 log = logging.getLogger(__name__)
 
@@ -97,11 +97,7 @@ def _ingest_price_history(
     tokens: list[str],
 ) -> None:
     for token in tokens:
-        params = {
-            "market": token,
-            "interval": settings.history_interval,
-            "fidelity": settings.history_fidelity_min,
-        }
+        params = price_history_params(settings, token)
         payload = source.price_history(token)
         writer.write(
             "clob",
