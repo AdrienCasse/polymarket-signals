@@ -1,0 +1,20 @@
+{
+  "run_id": "20261223T122608Z-c2c1af",
+  "mode": "live",
+  "started_at": "2026-12-23T12:26:08.964930+00:00",
+  "finished_at": "2026-12-23T12:26:36.391391+00:00",
+  "status": "success",
+  "error": null,
+  "counts": {
+    "gamma.events": {
+      "received": 67,
+      "written": 67,
+      "skipped": 0
+    },
+    "clob.prices_history": {
+      "received": 100,
+      "written": 97,
+      "skipped": 3
+    }
+  }
+}
