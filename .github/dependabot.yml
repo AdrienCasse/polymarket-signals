@@ -1,8 +1,56 @@
+# Dépendances : peu de PR, regroupées, et les failles traitées tout de suite.
+#
+# - Versions courantes (minor/patch) : UNE PR groupée par écosystème et par semaine.
+# - Majeures : une PR par paquet (elles cassent souvent, ex. duckdb 2.0 avec dbt), à traiter à la main.
+# - Paquets qui doivent bouger ensemble (next + eslint-config-next, react + react-dom + types) :
+#   toujours dans la même PR, sinon la CI casse sur un décalage de versions.
+# - cooldown : on attend quelques jours après une publication avant de la proposer
+#   (une version compromise ou boguée est souvent retirée vite). Ne s'applique PAS aux
+#   mises à jour de sécurité, qui arrivent dès l'avis publié (réglage du dépôt :
+#   « Dependabot security updates », activé).
 version: 2
 updates:
+  - package-ecosystem: npm
+    directory: /web
+    schedule: {interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris}
+    cooldown: {default-days: 5, semver-major-days: 14}
+    open-pull-requests-limit: 5
+    commit-message: {prefix: "build(web)"}
+    groups:
+      securite-web:
+        applies-to: security-updates
+        patterns: ["*"]
+      nextjs:
+        patterns: ["next", "eslint-config-next"]
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      web-courant:
+        update-types: [minor, patch]
+    ignore:
+      # Les types suivent la version de Node du projet (engines: >=22), pas la dernière majeure
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: uv
     directory: /
-    schedule: {interval: weekly}
+    schedule: {interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris}
+    cooldown: {default-days: 5, semver-major-days: 14}
+    open-pull-requests-limit: 5
+    commit-message: {prefix: "build(py)"}
+    groups:
+      securite-python:
+        applies-to: security-updates
+        patterns: ["*"]
+      dbt:
+        patterns: ["dbt-*"]
+      python-courant:
+        update-types: [minor, patch]
+
   - package-ecosystem: github-actions
     directory: /
-    schedule: {interval: monthly}
+    schedule: {interval: monthly, time: "06:00", timezone: Europe/Paris}
+    cooldown: {default-days: 7}
+    commit-message: {prefix: "ci"}
+    groups:
+      actions:
+        patterns: ["*"]
